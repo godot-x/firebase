@@ -6,7 +6,8 @@
 #import <UserNotifications/UserNotifications.h>
 #import <UIKit/UIKit.h>
 
-@import Firebase;
+@import FirebaseCore;
+@import FirebaseMessaging;
 
 @interface GodotxFirebaseMessagingDelegate : NSObject <FIRMessagingDelegate>
 @end
@@ -34,6 +35,8 @@ static GodotxFirebaseMessagingDelegate *messagingDelegate = nil;
 
 void GodotxFirebaseMessaging::_bind_methods() {
     ClassDB::bind_method(D_METHOD("initialize"), &GodotxFirebaseMessaging::initialize);
+    ClassDB::bind_method(D_METHOD("set_auto_init_enabled", "enabled"), &GodotxFirebaseMessaging::set_auto_init_enabled);
+    ClassDB::bind_method(D_METHOD("is_auto_init_enabled"), &GodotxFirebaseMessaging::is_auto_init_enabled);
     ClassDB::bind_method(D_METHOD("request_permission"), &GodotxFirebaseMessaging::request_permission);
     ClassDB::bind_method(D_METHOD("get_token"), &GodotxFirebaseMessaging::get_token);
     ClassDB::bind_method(D_METHOD("get_apns_token"), &GodotxFirebaseMessaging::get_apns_token);
@@ -73,7 +76,6 @@ void GodotxFirebaseMessaging::initialize() {
     }
 
     if (messagingDelegate == nil) {
-        [FIRMessaging messaging].autoInitEnabled = YES;
         messagingDelegate = [[GodotxFirebaseMessagingDelegate alloc] init];
         [FIRMessaging messaging].delegate = messagingDelegate;
         NSLog(@"[GodotxFirebaseMessaging] Messaging delegate configured");
@@ -82,6 +84,35 @@ void GodotxFirebaseMessaging::initialize() {
     [[GodotxAPNDelegate shared] activateNotificationCenterDelegate];
 
     NSLog(@"[GodotxFirebaseMessaging] Initialized");
+}
+
+void GodotxFirebaseMessaging::set_auto_init_enabled(bool enabled) {
+    if (![FIRApp defaultApp]) {
+        emit_signal("messaging_error", String("firebase_not_initialized"));
+        return;
+    }
+
+    @try {
+        [FIRMessaging messaging].autoInitEnabled = enabled;
+    }
+    @catch (NSException *exception) {
+        emit_signal("messaging_error", String::utf8([exception.reason UTF8String]));
+    }
+}
+
+bool GodotxFirebaseMessaging::is_auto_init_enabled() {
+    if (![FIRApp defaultApp]) {
+        emit_signal("messaging_error", String("firebase_not_initialized"));
+        return false;
+    }
+
+    @try {
+        return [FIRMessaging messaging].autoInitEnabled;
+    }
+    @catch (NSException *exception) {
+        emit_signal("messaging_error", String::utf8([exception.reason UTF8String]));
+        return false;
+    }
 }
 
 void GodotxFirebaseMessaging::request_permission() {

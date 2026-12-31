@@ -9,6 +9,9 @@ GodotxFirebaseAnalytics* GodotxFirebaseAnalytics::instance = nullptr;
 
 void GodotxFirebaseAnalytics::_bind_methods() {
     ClassDB::bind_method(D_METHOD("initialize"), &GodotxFirebaseAnalytics::initialize);
+    ClassDB::bind_method(D_METHOD("set_user_id", "user_id"), &GodotxFirebaseAnalytics::set_user_id);
+    ClassDB::bind_method(D_METHOD("set_user_property", "name", "value"), &GodotxFirebaseAnalytics::set_user_property);
+    ClassDB::bind_method(D_METHOD("reset_analytics_data"), &GodotxFirebaseAnalytics::reset_analytics_data);
     ClassDB::bind_method(D_METHOD("log_event", "event_name", "params"), &GodotxFirebaseAnalytics::log_event);
     ClassDB::bind_method(D_METHOD("set_consent", "consent"), &GodotxFirebaseAnalytics::set_consent);
     ClassDB::bind_method(D_METHOD("set_analytics_collection_enabled", "enabled"), &GodotxFirebaseAnalytics::set_analytics_collection_enabled);
@@ -49,6 +52,33 @@ GodotxFirebaseAnalytics* GodotxFirebaseAnalytics::get_singleton() {
 
 void GodotxFirebaseAnalytics::initialize() {
     emit_signal("analytics_initialized", true);
+}
+
+void GodotxFirebaseAnalytics::set_user_id(String user_id) {
+    @try {
+        [FIRAnalytics setUserID:user_id.is_empty() ? nil : @(user_id.utf8().get_data())];
+    }
+    @catch (NSException *exception) {
+        emit_signal("analytics_error", String::utf8([exception.reason UTF8String]));
+    }
+}
+
+void GodotxFirebaseAnalytics::set_user_property(String name, String value) {
+    @try {
+        [FIRAnalytics setUserPropertyString:value.is_empty() ? nil : @(value.utf8().get_data()) forName:@(name.utf8().get_data())];
+    }
+    @catch (NSException *exception) {
+        emit_signal("analytics_error", String::utf8([exception.reason UTF8String]));
+    }
+}
+
+void GodotxFirebaseAnalytics::reset_analytics_data() {
+    @try {
+        [FIRAnalytics resetAnalyticsData];
+    }
+    @catch (NSException *exception) {
+        emit_signal("analytics_error", String::utf8([exception.reason UTF8String]));
+    }
 }
 
 void GodotxFirebaseAnalytics::log_event(String event_name, Dictionary params) {

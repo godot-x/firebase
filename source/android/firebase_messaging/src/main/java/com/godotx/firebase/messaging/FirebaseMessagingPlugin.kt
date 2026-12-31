@@ -154,6 +154,25 @@ class FirebaseMessagingPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
+    fun set_auto_init_enabled(enabled: Boolean) {
+        try {
+            FirebaseMessaging.getInstance().isAutoInitEnabled = enabled
+        } catch (e: Exception) {
+            emitSignal("messaging_error", e.message ?: "set_auto_init_enabled_failed")
+        }
+    }
+
+    @UsedByGodot
+    fun is_auto_init_enabled(): Boolean {
+        try {
+            return FirebaseMessaging.getInstance().isAutoInitEnabled
+        } catch (e: Exception) {
+            emitSignal("messaging_error", e.message ?: "is_auto_init_enabled_failed")
+            return false
+        }
+    }
+
+    @UsedByGodot
     fun request_permission() {
         val ctx = activity
         if (ctx == null) {

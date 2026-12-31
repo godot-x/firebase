@@ -29,19 +29,12 @@ jobs:
       - name: Install Dependencies
         run: |
           brew install xcodegen scons
-          sudo gem install cocoapods
 
       - name: Setup Godot
         run: make setup-godot
 
       - name: Build Godot headers
         run: make build-godot-headers
-
-      - name: Setup SDK
-        run: make setup-sdk
-
-      - name: Unsign SDK
-        run: make unsign-sdk
 
       - name: Build Android
         run: make build-android

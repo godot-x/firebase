@@ -27,7 +27,7 @@ indent_size = 2
 [*.gemspec]
 indent_size = 2
 
-[*.rb,Fastfile,Gemfile,Brewfile,Podfile]
+[*.rb,Fastfile,Gemfile,Brewfile]
 indent_size = 2
 
 [*.{kt,kts}]

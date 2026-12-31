@@ -1,7 +1,7 @@
 #import "godotx_firebase_crashlytics.h"
 #import <Foundation/Foundation.h>
 
-@import Firebase;
+@import FirebaseCrashlytics;
 
 #include "core/object/class_db.h"
 

@@ -143,7 +143,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
 				"name": "firebase/core_version",
 				"type": TYPE_STRING
 			},
-			"default_value": "22.1.0"
+			"default_value": "23.0.0"
 		})
 
 		# Enable Analytics
@@ -161,7 +161,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
 				"name": "firebase/analytics_version",
 				"type": TYPE_STRING
 			},
-			"default_value": "23.2.0"
+			"default_value": "24.0.0"
 		})
 
 		# Enable Crashlytics
@@ -179,7 +179,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
 				"name": "firebase/crashlytics_version",
 				"type": TYPE_STRING
 			},
-			"default_value": "20.1.0"
+			"default_value": "21.1.1"
 		})
 
 		# Enable Messaging
@@ -197,7 +197,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
 				"name": "firebase/messaging_version",
 				"type": TYPE_STRING
 			},
-			"default_value": "25.1.1"
+			"default_value": "26.0.3"
 		})
 
 		# Privacy-safe defaults (collection off + consent denied until the user opts in)

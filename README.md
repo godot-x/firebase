@@ -39,16 +39,16 @@ This project provides native Firebase plugins for Godot, built as separate modul
 
 | Component | Version |
 |-----------|---------|
-| Godot | 4.7-stable |
+| Godot | 4.8-stable |
 | **iOS** | |
-| Firebase iOS SDK | 12.16.0 |
-| Min iOS | 13.0 |
+| Firebase iOS SDK | 13.3.0 |
+| Min iOS | 15.0 |
 | **Android** | |
-| firebase-analytics | 23.2.0 |
-| firebase-crashlytics | 20.1.0 |
-| firebase-crashlytics-ndk | 20.1.0 |
-| firebase-messaging | 25.1.1 |
-| firebase-common | 22.1.0 |
+| firebase-analytics | 24.0.0 |
+| firebase-crashlytics | 21.1.1 |
+| firebase-crashlytics-ndk | 21.1.1 |
+| firebase-messaging | 26.0.3 |
+| firebase-common | 23.0.0 |
 | Kotlin | 2.4.0 |
 | Min Android SDK | 24 (Android 7.0) |
 
@@ -131,12 +131,16 @@ This project provides native Firebase plugins for Godot, built as separate modul
    ```gradle
    // This MUST be at the beginning of the file
    buildscript {
+       repositories {
+           google()
+           mavenCentral()
+       }
        dependencies {
            // Add if not present
-           classpath 'com.google.gms:google-services:4.4.4'
+           classpath 'com.google.gms:google-services:4.6.0'
 
            // Add this if using Crashlytics (required for crash reports)
-           classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.6'
+           classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
        }
    }
 
@@ -251,6 +255,8 @@ func _on_analytics_initialized(success: bool):
         analytics.log_event("level_complete", params)
 ```
 
+Use `set_user_id(id)` and `set_user_property(name, value)` to identify a player. Pass an empty ID or value to clear it. `reset_analytics_data()` clears local Analytics data and resets the app instance ID.
+
 #### GDPR / Consent Mode
 
 Firebase emits automatic events (e.g. `first_open`, `session_start`) at app startup, before GDScript runs. To stay compliant, nothing should be collected until the user consents.
@@ -337,7 +343,8 @@ var messaging = Engine.get_singleton("GodotxFirebaseMessaging")
 messaging.messaging_permission_granted.connect(_on_permission_granted)
 messaging.messaging_permission_denied.connect(_on_permission_denied)
 messaging.messaging_token_received.connect(_on_token_received)
-messaging.messaging_apn_token_received.connect(_on_apn_token_received)  # iOS only
+if OS.get_name() == "iOS":
+    messaging.messaging_apn_token_received.connect(_on_apn_token_received)
 messaging.messaging_message_received.connect(_on_message_received)
 messaging.messaging_error.connect(_on_error)
 
@@ -380,6 +387,7 @@ func _on_error(message: String):
 **Available Methods:**
 - `initialize()` - Initialize messaging (must be called after Firebase Core is initialized)
 - `request_permission()` - Request notification permission from user
+- `set_auto_init_enabled(enabled: bool)` and `is_auto_init_enabled()` - Save and read the FCM auto-init setting independently of notification permission
 - `get_token()` - Get FCM registration token
 - `get_apns_token()` - Get APNs device token (iOS only, requires permission first)
 - `subscribe_to_topic(topic: String)` - Subscribe to a topic
@@ -395,6 +403,7 @@ func _on_error(message: String):
 
 **Important Notes:**
 
+- To defer automatic token creation from the first launch, set `FirebaseMessagingAutoInitEnabled` in Info.plist or `firebase_messaging_auto_init_enabled` in AndroidManifest.xml to false before startup. On Android, disable Analytics collection as well.
 - **Permission Checking Pattern:** It is safe and recommended to call `request_permission()` every time your app opens. The method performs an internal check and will:
   - Return immediately with `messaging_permission_granted` if already authorized (no user prompt)
   - Return `messaging_permission_denied` if previously denied (no user prompt)
@@ -464,15 +473,14 @@ Firebase Messaging on iOS requires Push Notifications capability to be enabled. 
 
 ### iOS Framework Dependencies
 
-All Firebase frameworks are automatically bundled by the export plugin. The plugin uses the `.gdip` files to declare dependencies and ensures all required `.xcframework` files are included in the export.
+Xcode resolves the Firebase products declared in each enabled plugin's `.gdip` through Swift Package Manager. When upgrading, replace the old `ios/plugins/firebase_*` directories and update saved Android SDK versions in the export preset.
 
 ## Building (For Developers)
 
 ### Requirements
 
-- macOS with Xcode 14+
+- macOS with Xcode and Swift Package Manager
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
-- [CocoaPods](https://cocoapods.org): `sudo gem install cocoapods`
 - Android SDK & Gradle
 - Godot source (auto-downloaded by make)
 
@@ -482,9 +490,6 @@ All Firebase frameworks are automatically bundled by the export plugin. The plug
 # Initial setup (run once)
 make setup-godot         # Clone Godot source code
 make build-godot-headers # Generate Godot headers
-make setup-sdk           # Download Firebase iOS SDK
-make unsign-sdk          # Remove code signatures (prevents build errors)
-make setup-apple         # Generate Xcode projects + install CocoaPods
 
 # Build everything
 make build-all           # Build iOS + Android (both Debug & Release)
@@ -498,7 +503,6 @@ make package             # Create ZIP file
 
 # Maintenance commands
 make clean               # Clean all build artifacts
-make clean-sdk           # Remove Firebase SDK (re-run setup-sdk after)
 make clean-godot         # Remove Godot source (re-run setup-godot after)
 
 # Show all available commands
@@ -515,11 +519,6 @@ ios/plugins/
 ├── firebase_core/
 │   ├── GodotxFirebaseCore.debug.xcframework       # Your plugin (Debug)
 │   ├── GodotxFirebaseCore.release.xcframework     # Your plugin (Release)
-│   ├── FirebaseCore.xcframework                   # Firebase SDK
-│   ├── FirebaseAnalytics.xcframework
-│   ├── FBLPromises.xcframework
-│   ├── GoogleUtilities.xcframework
-│   ├── nanopb.xcframework
 │   └── firebase_core.gdip                         # Plugin descriptor
 ├── firebase_analytics/
 ├── firebase_crashlytics/
@@ -554,11 +553,9 @@ firebase/
 │
 ├── source/                        # 🛠️ Source code for all plugins
 │   ├── ios/
-│   │   ├── firebase_sdk/          # Firebase iOS SDK (downloaded)
 │   │   ├── firebase_core/
 │   │   │   ├── Sources/           # C++/Objective-C++ code
 │   │   │   ├── project.yml        # XcodeGen configuration
-│   │   │   ├── Podfile            # CocoaPods dependencies
 │   │   │   └── *.gdip             # Godot plugin definition
 │   │   ├── firebase_analytics/
 │   │   ├── firebase_crashlytics/
@@ -577,9 +574,7 @@ firebase/
 │   └── plugins/                   # 📦 Built iOS plugins
 │       ├── firebase_core/
 │       │   ├── GodotxFirebaseCore.{debug|release}.xcframework
-│       │   ├── FirebaseCore.xcframework
-│       │   ├── firebase_core.gdip
-│       │   └── ... (Firebase dependencies)
+│       │   └── firebase_core.gdip
 │       ├── firebase_analytics/
 │       ├── firebase_crashlytics/
 │       └── firebase_messaging/
@@ -602,12 +597,12 @@ firebase/
 ### How It Works
 
 1. **Source Code** (`source/`): Platform-specific implementations
-   - **iOS**: Objective-C++ wrappers around Firebase C++ SDK
+   - **iOS**: Objective-C++ wrappers around Firebase Apple SDK
    - **Android**: Kotlin wrappers using Firebase Android SDK
 
 2. **Build Process**:
    - **iOS**: XcodeGen generates Xcode projects → builds static libraries → creates XCFrameworks
-   - **Android**: Gradle builds AAR files with embedded Firebase dependencies
+   - **Android**: Gradle builds the plugin AARs and resolves Firebase dependencies at export time
 
 3. **Plugin Integration** (`addons/godotx_firebase/`):
    - `export_plugin.gd` detects enabled modules in export presets
@@ -623,7 +618,7 @@ firebase/
    ```
 
 2. Implement platform code:
-   - iOS: Create `.h`/`.mm` files + `project.yml` + `Podfile` + `.gdip`
+   - iOS: Create `.h`/`.mm` files + `project.yml` + `.gdip`
    - Android: Create Kotlin plugin + `build.gradle.kts` + `AndroidManifest.xml`
 
 3. Update `Makefile`:
@@ -643,18 +638,6 @@ firebase/
 ## Troubleshooting
 
 ### Build Issues
-
-**"Firebase SDK not found" during iOS build**
-```bash
-make setup-firebase
-make unsign-firebase
-```
-
-**Xcode code signing errors**
-```bash
-# Remove signatures
-make unsign-firebase
-```
 
 **Gradle build fails with version conflicts**
 - Check `build.gradle.kts` versions match Firebase BOM
@@ -723,7 +706,7 @@ A: Yes, Firebase adds approximately:
 Only enabled modules are included in the final build.
 
 **Q: Does this work with Godot 4.4 or earlier?**
-A: This project is built for Godot 4.7 or later.
+A: This project is built for Godot 4.8 or later.
 
 **Q: How do I get Firebase config files?**
 A:
@@ -731,9 +714,6 @@ A:
 2. Create a project (or select existing)
 3. Add iOS/Android app
 4. Download `GoogleService-Info.plist` (iOS) or `google-services.json` (Android)
-
-**Q: Why do I need to unsign Firebase frameworks?**
-A: Firebase's pre-signed frameworks can cause code signing conflicts during Xcode builds. Running `make unsign-firebase` removes these signatures, allowing Xcode to sign everything together.
 
 ## Contributing
 

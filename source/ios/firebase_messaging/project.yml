@@ -1,6 +1,10 @@
 name: GodotxFirebaseMessaging
 options:
   minimumXcodeGenVersion: 2.34.0
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 13.3.0
 targets:
   GodotxFirebaseMessaging:
     type: library.static
@@ -9,6 +13,13 @@ targets:
     sources:
       - path: Sources
         headerVisibility: public
+    dependencies:
+      - package: Firebase
+        product: FirebaseCore
+        link: true
+      - package: Firebase
+        product: FirebaseMessaging
+        link: true
     settings:
       base:
         PRODUCT_NAME: GodotxFirebaseMessaging
@@ -31,7 +42,6 @@ targets:
           - "$(inherited)"
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
-          - "$(PODS_ROOT)/**"
           - "$(SRCROOT)/../../../../godot"
           - "$(SRCROOT)/../../../../godot/platform/ios"
         LIBRARY_SEARCH_PATHS:
@@ -40,6 +50,7 @@ targets:
           - "$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)"
       configs:
         Debug:
+          CONFIGURATION_BUILD_DIR: "$(SRCROOT)/bin/debug-$(PLATFORM_NAME)-$(ARCHS)"
           GCC_PREPROCESSOR_DEFINITIONS:
             - "$(inherited)"
             - DEBUG=1
@@ -61,6 +72,7 @@ targets:
             - "-fmodules"
             - "-g"
         Release:
+          CONFIGURATION_BUILD_DIR: "$(SRCROOT)/bin/release-$(PLATFORM_NAME)-$(ARCHS)"
           GCC_PREPROCESSOR_DEFINITIONS:
             - "$(inherited)"
             - PTRCALL_ENABLED=1

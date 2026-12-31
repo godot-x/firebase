@@ -49,7 +49,8 @@ func initialize_firebase_plugins() -> void:
 		messaging.messaging_permission_granted.connect(_on_permission_granted)
 		messaging.messaging_permission_denied.connect(_on_permission_denied)
 		messaging.messaging_token_received.connect(_on_token_received)
-		messaging.messaging_apn_token_received.connect(_on_apn_token_received)
+		if OS.get_name() == "iOS":
+			messaging.messaging_apn_token_received.connect(_on_apn_token_received)
 		messaging.messaging_message_received.connect(_on_message_received)
 		messaging.messaging_error.connect(_on_error.bind("Messaging"))
 		log_message("✓ Firebase Messaging plugin found")
@@ -137,6 +138,21 @@ func _on_log_screen_pressed() -> void:
 func _on_event_logged(event_name: String) -> void:
 	log_message("[Analytics] ✓ Event logged: " + event_name)
 
+func _on_analytics_user_pressed() -> void:
+	if analytics:
+		analytics.set_user_id("test_user")
+		analytics.set_user_property("player_type", "tester")
+		log_message("[Analytics] Set Test User")
+	else:
+		log_message("[Analytics] Plugin not available")
+
+func _on_reset_analytics_pressed() -> void:
+	if analytics:
+		analytics.reset_analytics_data()
+		log_message("[Analytics] Reset Local Analytics")
+	else:
+		log_message("[Analytics] Plugin not available")
+
 func _on_grant_consent_pressed() -> void:
 	_apply_consent(true)
 
@@ -219,6 +235,13 @@ func _on_request_permission_pressed() -> void:
 		log_message("\n[Messaging] Requesting notification permission...")
 		messaging.request_permission()
 		log_message("[Messaging] Permission request sent")
+	else:
+		log_message("[Messaging] Plugin not available")
+
+func _on_toggle_auto_init_pressed() -> void:
+	if messaging:
+		messaging.set_auto_init_enabled(not messaging.is_auto_init_enabled())
+		log_message("[Messaging] Auto-init: " + str(messaging.is_auto_init_enabled()))
 	else:
 		log_message("[Messaging] Plugin not available")
 

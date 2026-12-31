@@ -14,6 +14,8 @@ public:
     static GodotxFirebaseMessaging* get_singleton();
 
     void initialize();
+    void set_auto_init_enabled(bool enabled);
+    bool is_auto_init_enabled();
     void request_permission();
     void get_token();
     void get_apns_token();

@@ -5,10 +5,10 @@ plugins {
 
 android {
     namespace = "com.godotx.firebase.crashlytics"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
     }
 
@@ -31,10 +31,10 @@ android {
 }
 
 dependencies {
-    compileOnly("org.godotengine:godot:4.7.0.stable")
+    compileOnly("org.godotengine:godot:4.8.0.stable")
 
     // Firebase Crashlytics
-    implementation("com.google.firebase:firebase-crashlytics:20.1.0")
-    implementation("com.google.firebase:firebase-crashlytics-ndk:20.1.0")
+    implementation("com.google.firebase:firebase-crashlytics:21.1.1")
+    implementation("com.google.firebase:firebase-crashlytics-ndk:21.1.1")
 }
 

@@ -1,7 +1,7 @@
 #import "godotx_firebase_core.h"
 #import <Foundation/Foundation.h>
 
-@import Firebase;
+@import FirebaseCore;
 
 #include "core/object/class_db.h"
 

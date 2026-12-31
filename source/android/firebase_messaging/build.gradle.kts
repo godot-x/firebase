@@ -5,10 +5,10 @@ plugins {
 
 android {
     namespace = "com.godotx.firebase.messaging"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
     }
 
@@ -31,9 +31,9 @@ android {
 }
 
 dependencies {
-    compileOnly("org.godotengine:godot:4.7.0.stable")
+    compileOnly("org.godotengine:godot:4.8.0.stable")
 
     // Firebase Messaging
-    implementation("com.google.firebase:firebase-messaging:25.1.1")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 }
 

@@ -1,4 +1,4 @@
-.PHONY: help clean clean-sdk clean-godot setup-godot build-godot-headers setup-sdk unsign-sdk setup-apple build-apple build-android build-all package
+.PHONY: help clean clean-godot setup-godot build-godot-headers setup-apple build-apple build-android build-all package
 
 # ============================================================================
 # Directory Configuration (based on ROOT_DIR)
@@ -15,12 +15,6 @@ ADDONS_DIR = $(ROOT_DIR)/addons/godotx_firebase
 # Output directories
 IOS_PLUGINS_DIR = $(ROOT_DIR)/ios/plugins
 ANDROID_OUTPUT_DIR = $(ROOT_DIR)/android
-
-# Binary directories
-FIREBASE_SDK_DIR = $(ROOT_DIR)/source/ios/firebase_sdk
-
-# Temporary directories
-TMP_DIR = /tmp
 
 # ============================================================================
 # Module Configuration
@@ -39,9 +33,8 @@ APPLE_SDK_ARCHS = iphoneos/arm64 iphonesimulator/arm64 iphonesimulator/x86_64
 # ============================================================================
 # Version Configuration
 # ============================================================================
-GODOT_VERSION = 4.7-stable
+GODOT_VERSION = 4.8-stable
 GODOT_REPO = https://github.com/godotengine/godot.git
-FIREBASE_VERSION = 12.16.0
 
 # ============================================================================
 # Help
@@ -54,15 +47,12 @@ help:
 	@echo "Available targets:"
 	@echo "  setup-godot         - Clone Godot source (required for compilation)"
 	@echo "  build-godot-headers - Generate Godot headers (required for iOS plugin compilation)"
-	@echo "  setup-sdk           - Download Firebase SDK"
-	@echo "  unsign-sdk          - Remove signatures from Firebase SDK frameworks"
-	@echo "  setup-apple         - Install Apple dependencies (CocoaPods + XcodeGen)"
+	@echo "  setup-apple         - Generate Xcode projects with XcodeGen"
 	@echo "  build-apple         - Build all Apple modules (iOS)"
 	@echo "  build-android       - Build all Android modules"
 	@echo "  build-all           - Build everything (Apple + Android)"
 	@echo "  package             - Create distribution package (godotx_firebase.zip)"
 	@echo "  clean               - Clean build artifacts"
-	@echo "  clean-sdk           - Remove Firebase SDK"
 	@echo "  clean-godot         - Remove Godot source"
 
 # ============================================================================
@@ -106,44 +96,6 @@ build-godot-headers: setup-godot
 	@echo "✓ Godot headers generated!"
 	@echo "====================================================================="
 
-setup-sdk:
-	@echo "====================================================================="
-	@echo "Setting up Firebase SDK..."
-	@echo "====================================================================="
-	@echo ""
-	@if [ ! -d "$(FIREBASE_SDK_DIR)" ]; then \
-		echo "→ Downloading Firebase $(FIREBASE_VERSION)..."; \
-		rm -rf $(TMP_DIR)/Firebase.zip $(TMP_DIR)/firebase_temp; \
-		curl -L -o $(TMP_DIR)/Firebase.zip https://github.com/firebase/firebase-ios-sdk/releases/download/$(FIREBASE_VERSION)/Firebase.zip; \
-		echo "→ Extracting Firebase SDK..."; \
-		unzip -q $(TMP_DIR)/Firebase.zip -d $(TMP_DIR)/firebase_temp; \
-		echo "→ Moving to ios/firebase_sdk..."; \
-		mkdir -p $(FIREBASE_SDK_DIR); \
-		mv $(TMP_DIR)/firebase_temp/Firebase/* $(FIREBASE_SDK_DIR)/; \
-		touch $(FIREBASE_SDK_DIR)/.gdignore; \
-		rm -rf $(TMP_DIR)/Firebase.zip $(TMP_DIR)/firebase_temp; \
-		echo "  ✓ Firebase SDK installed"; \
-	else \
-		echo "  ✓ Firebase SDK already present"; \
-	fi
-	@echo ""
-	@echo "====================================================================="
-	@echo "✓ Firebase SDK ready!"
-	@echo "====================================================================="
-
-unsign-sdk:
-	@echo "====================================================================="
-	@echo "Removing signatures from Firebase SDK frameworks..."
-	@echo "====================================================================="
-	@echo ""
-	# remove pastas de assinatura dos bundles
-	@find $(FIREBASE_SDK_DIR) -name "_CodeSignature" -type d -exec rm -rf {} +
-	@echo "  ✓ All _CodeSignature folders removed"
-	@echo ""
-	@echo "====================================================================="
-	@echo "✓ Firebase frameworks are now UNSIGNED (build-safe)"
-	@echo "====================================================================="
-
 # ============================================================================
 # Apple (iOS) Build Targets
 # ============================================================================
@@ -153,7 +105,7 @@ setup-apple: setup-godot
 	@echo "Setting up Apple (iOS) dependencies..."
 	@echo "====================================================================="
 	@echo ""
-	@set -- $(APPLE_MODULE_NAMES); \
+	@set -e; set -- $(APPLE_MODULE_NAMES); \
 	for module in $(APPLE_MODULES); do \
 		MODULE_NAME=$$1; \
 		shift; \
@@ -163,10 +115,7 @@ setup-apple: setup-godot
 		rm -rf build && mkdir -p build && \
 		touch build/.gdignore && \
 		echo "  • Generating Xcode project..." && \
-		xcodegen generate -s project.yml -p build/ && \
-		echo "  • Installing CocoaPods..." && \
-		cp Podfile build/ && \
-		pod install --repo-update --project-directory=build); \
+		xcodegen generate -s project.yml -p build/); \
 		echo "  ✓ $$module setup complete"; \
 		echo ""; \
 	done
@@ -174,12 +123,13 @@ setup-apple: setup-godot
 	@echo "✓ All Apple modules setup complete!"
 	@echo "====================================================================="
 
+# Archive only the plugin objects. The exported app links the SDK through SwiftPM.
 build-apple: setup-apple
 	@echo "====================================================================="
 	@echo "Building all Apple (iOS) modules..."
 	@echo "====================================================================="
 	@echo ""
-	@set -- $(APPLE_MODULE_NAMES); \
+	@set -e; set -- $(APPLE_MODULE_NAMES); \
 	for module in $(APPLE_MODULES); do \
 		MODULE_NAME=$$1; \
 		shift; \
@@ -194,26 +144,28 @@ build-apple: setup-apple
 			echo "  • Building $$config configuration..."; \
 			\
 			echo "    - Cleaning $$config..." && \
-			xcodebuild clean -workspace build/GodotxFirebase$$MODULE_NAME.xcworkspace \
+			xcodebuild clean -project build/GodotxFirebase$$MODULE_NAME.xcodeproj \
 				-scheme GodotxFirebase$$MODULE_NAME \
-				-configuration $$config && \
+				-configuration $$config || exit 1; \
 			\
 			for sdk_arch in $(APPLE_SDK_ARCHS); do \
 				sdk=$$(echo $$sdk_arch | cut -d/ -f1); \
 				arch=$$(echo $$sdk_arch | cut -d/ -f2); \
-				build_dir="bin/$$config_lower-$$sdk-$$arch"; \
 				echo "    - Building $$config for $$sdk ($$arch)..." && \
 				xcodebuild \
-					-workspace build/GodotxFirebase$$MODULE_NAME.xcworkspace \
+					-project build/GodotxFirebase$$MODULE_NAME.xcodeproj \
 					-scheme GodotxFirebase$$MODULE_NAME \
 					-sdk $$sdk \
 					-arch $$arch \
 					-configuration $$config \
-					CONFIGURATION_BUILD_DIR=$$build_dir \
 					SKIP_INSTALL=NO \
 					BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
 					CODE_SIGNING_ALLOWED=NO \
+					OBJROOT="$$PWD/build/obj" \
 					CODE_SIGNING_REQUIRED=NO || exit 1; \
+				target=GodotxFirebase$$MODULE_NAME; \
+				objects="$$PWD/build/obj/$$target.build/$$config-$$sdk/$$target.build/Objects-normal/$$arch"; \
+				xcrun libtool -static -o "build/bin/$$config_lower-$$sdk-$$arch/lib$$target.a" "$$objects"/*.o || exit 1; \
 			done && \
 			\
 			echo "    - Creating universal simulator library..." && \
@@ -231,28 +183,13 @@ build-apple: setup-apple
 				-library build/bin/$$config_lower-simulator/libGodotxFirebase$$MODULE_NAME.a \
 				-headers build/bin/$$config_lower-simulator/include \
 				-output $(IOS_PLUGINS_DIR)/$$module/GodotxFirebase$$MODULE_NAME.$$config_lower.xcframework && \
-			echo "    ✓ $$config build complete"; \
+			echo "    ✓ $$config build complete" || exit 1; \
 		done && \
 		echo "    - Cleaning temporary build artifacts..." && \
 		rm -rf bin && \
 		rm -rf build && \
 		echo "  • Copying .gdip file to output..." && \
-		cp $$module.gdip $(IOS_PLUGINS_DIR)/$$module/ && \
-		echo "  • Copying Firebase SDK frameworks..." && \
-		case $$module in \
-			firebase_core) \
-				echo "    - Copying frameworks from FirebaseAnalytics..." && \
-				cp -a $(FIREBASE_SDK_DIR)/FirebaseAnalytics/*.xcframework $(IOS_PLUGINS_DIR)/$$module/ ;; \
-			firebase_analytics) \
-				echo "    - Copying frameworks from FirebaseAnalytics..." && \
-				cp -a $(FIREBASE_SDK_DIR)/FirebaseAnalytics/*.xcframework $(IOS_PLUGINS_DIR)/$$module/ ;; \
-			firebase_crashlytics) \
-				echo "    - Copying frameworks from FirebaseCrashlytics..." && \
-				cp -a $(FIREBASE_SDK_DIR)/FirebaseCrashlytics/*.xcframework $(IOS_PLUGINS_DIR)/$$module/ ;; \
-			firebase_messaging) \
-				echo "    - Copying frameworks from FirebaseMessaging..." && \
-				cp -a $(FIREBASE_SDK_DIR)/FirebaseMessaging/*.xcframework $(IOS_PLUGINS_DIR)/$$module/ ;; \
-		esac); \
+		cp $$module.gdip $(IOS_PLUGINS_DIR)/$$module/); \
 		echo "  ✓ $$module build complete (Debug + Release)"; \
 		echo ""; \
 	done
@@ -269,7 +206,7 @@ build-android:
 	@echo "Building all Android modules..."
 	@echo "====================================================================="
 	@echo ""
-	@for module in $(ANDROID_MODULES); do \
+	@set -e; for module in $(ANDROID_MODULES); do \
 		echo "→ Building $$module..."; \
 		(cd $(ANDROID_SOURCE_DIR)/$$module && \
 		echo "  • Running Gradle assembleDebug..." && \
@@ -280,9 +217,9 @@ build-android:
 		rm -rf $(ANDROID_OUTPUT_DIR)/$$module && \
 		mkdir -p $(ANDROID_OUTPUT_DIR)/$$module && \
 		echo "  • Copying Debug AAR..." && \
-		cp $(ANDROID_SOURCE_DIR)/$$module/build/outputs/aar/*-debug.aar $(ANDROID_OUTPUT_DIR)/$$module/$${module}.debug.aar 2>/dev/null || true && \
+		cp $(ANDROID_SOURCE_DIR)/$$module/build/outputs/aar/*-debug.aar $(ANDROID_OUTPUT_DIR)/$$module/$${module}.debug.aar && \
 		echo "  • Copying Release AAR..." && \
-		cp $(ANDROID_SOURCE_DIR)/$$module/build/outputs/aar/*-release.aar $(ANDROID_OUTPUT_DIR)/$$module/$${module}.release.aar 2>/dev/null || true && \
+		cp $(ANDROID_SOURCE_DIR)/$$module/build/outputs/aar/*-release.aar $(ANDROID_OUTPUT_DIR)/$$module/$${module}.release.aar && \
 		touch $(ANDROID_OUTPUT_DIR)/$$module/.gdignore && \
 		echo "  ✓ $$module build complete (Debug + Release)"; \
 		echo ""; \
@@ -356,23 +293,6 @@ clean:
 	@echo ""
 	@echo "====================================================================="
 	@echo "✓ Clean complete!"
-	@echo "====================================================================="
-
-clean-sdk:
-	@echo "====================================================================="
-	@echo "Removing Firebase SDK..."
-	@echo "====================================================================="
-	@echo ""
-	@if [ -d "$(FIREBASE_SDK_DIR)" ]; then \
-		echo "→ Removing Firebase SDK directory..."; \
-		rm -rf $(FIREBASE_SDK_DIR); \
-		echo "  ✓ Firebase SDK removed"; \
-	else \
-		echo "  • Firebase SDK directory does not exist"; \
-	fi
-	@echo ""
-	@echo "====================================================================="
-	@echo "✓ Done!"
 	@echo "====================================================================="
 
 clean-godot:

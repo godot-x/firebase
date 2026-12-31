@@ -10,7 +10,7 @@ deinitialization="uninitialize_godotx_firebase_crashlytics_module"
 
 linked=[]
 
-embedded=["FirebaseCoreExtension.xcframework", "FirebaseCrashlytics.xcframework", "FirebaseRemoteConfigInterop.xcframework", "FirebaseSessions.xcframework", "GoogleDataTransport.xcframework", "Promises.xcframework"]
+spm_packages=[{"url": "https://github.com/firebase/firebase-ios-sdk.git", "version": "13.3.0", "products": ["FirebaseCrashlytics"]}]
 
 system=["UserNotifications.framework", "UIKit.framework", "Foundation.framework"]
 

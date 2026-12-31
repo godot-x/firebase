@@ -1,9 +1,10 @@
-#import "drivers/apple_embedded/godot_app_delegate.h"
+#import "platform/ios/godot_app_delegate_ios.h"
 #include "godotx_firebase_messaging.h"
 
-@import Firebase;
+@import FirebaseCore;
+@import FirebaseMessaging;
 
-@implementation GDTApplicationDelegate (APNS)
+@implementation GDTAppDelegateIOS (APNS)
 
 - (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
     NSLog(@"[GodotxFirebaseMessaging] didRegisterForRemoteNotificationsWithDeviceToken");
@@ -21,7 +22,6 @@
         [token appendFormat:@"%02.2hhX", data[i]];
     }
 
-    NSLog(@"[GodotxFirebaseMessaging] APNs Token: %@", token);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if (GodotxFirebaseMessaging::instance) {

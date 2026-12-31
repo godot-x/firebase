@@ -64,6 +64,51 @@ class FirebaseAnalyticsPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
+    fun set_user_id(user_id: String) {
+        val analytics = firebaseAnalytics
+        if (analytics == null) {
+            emitSignal("analytics_error", "analytics_not_initialized")
+            return
+        }
+
+        try {
+            analytics.setUserId(user_id.ifEmpty { null })
+        } catch (e: Exception) {
+            emitSignal("analytics_error", e.message ?: "set_user_id_failed")
+        }
+    }
+
+    @UsedByGodot
+    fun set_user_property(name: String, value: String) {
+        val analytics = firebaseAnalytics
+        if (analytics == null) {
+            emitSignal("analytics_error", "analytics_not_initialized")
+            return
+        }
+
+        try {
+            analytics.setUserProperty(name, value.ifEmpty { null })
+        } catch (e: Exception) {
+            emitSignal("analytics_error", e.message ?: "set_user_property_failed")
+        }
+    }
+
+    @UsedByGodot
+    fun reset_analytics_data() {
+        val analytics = firebaseAnalytics
+        if (analytics == null) {
+            emitSignal("analytics_error", "analytics_not_initialized")
+            return
+        }
+
+        try {
+            analytics.resetAnalyticsData()
+        } catch (e: Exception) {
+            emitSignal("analytics_error", e.message ?: "reset_analytics_data_failed")
+        }
+    }
+
+    @UsedByGodot
     fun log_event(event_name: String, params: Dictionary) {
         val analytics = firebaseAnalytics
         if (analytics == null) {
